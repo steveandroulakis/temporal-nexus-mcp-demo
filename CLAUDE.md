@@ -16,20 +16,36 @@ Contains all Pydantic model definitions and the main `CalculatorService` class:
 - **Type Safety**: All operations use strict type hints and Pydantic validation
 
 #### `service_handler.py`
-The implementation layer that handles actual business logic:
-- **`SafeExpressionEvaluator`**: AST-based mathematical expression parser for security
+The Nexus operation layer that starts workflows for business logic:
 - **`CalculatorHandler`**: Nexus service handler with `@mcp_service_handler.register` decorator
-- **Operations**: Implements all calculator functions with proper error handling
+- **Workflow Operations**: Uses `@nexus.workflow_run_operation` to start workflows for each operation
 - **MCP Integration**: Automatically exposes operations as MCP tools via the registry
+- **Temporal Visibility**: Each operation creates visible workflow executions in the Temporal UI
+
+#### `workflows.py`
+Temporal workflows that orchestrate calculator operations:
+- **Workflow Definitions**: One workflow class per calculator operation (CalculateWorkflow, AddWorkflow, etc.)
+- **Activity Execution**: Each workflow executes one corresponding activity for the actual calculation
+- **Temporal Benefits**: Workflows provide durability, observability, and fault tolerance
+- **UI Visibility**: All workflow executions appear in the Temporal UI for monitoring and debugging
+
+#### `activities.py`
+Temporal activities that perform the actual calculations:
+- **`SafeExpressionEvaluator`**: AST-based mathematical expression parser for security (moved from service_handler)
+- **Activity Definitions**: One activity per calculator operation with `@activity.defn` decorators
+- **Business Logic**: Contains the actual mathematical computation logic
+- **Error Handling**: Comprehensive error handling with activity-specific logging
 
 ### Infrastructure Layer
 
 #### `worker.py`
-Temporal worker that runs the calculator service handlers:
+Temporal worker that runs calculator service handlers, workflows, and activities:
 - **`CalculatorWorker`**: Worker class with connection management
-- **Service Registration**: Registers both `CalculatorHandler` and `mcp_service_handler`
+- **Service Registration**: Registers `CalculatorHandler` and `mcp_service_handler`
+- **Workflow Registration**: Registers all calculator workflow classes
+- **Activity Registration**: Registers all calculator activity functions
 - **Configuration**: Command-line arguments for host, namespace, task queue
-- **Monitoring**: Comprehensive logging and status reporting
+- **Monitoring**: Comprehensive logging with workflow and activity status reporting
 
 #### `mcp_server.py`
 MCP server that bridges clients to Temporal:
@@ -81,19 +97,52 @@ class CalculatorHandler:
 
 The registration pattern automatically exposes Nexus operations as MCP tools with proper metadata.
 
+### Workflow-Activity Pattern
+
+The new architecture uses a three-tier approach for maximum observability:
+
+```python
+# 1. Nexus Operation (service_handler.py) - starts workflow
+@nexus.workflow_run_operation
+async def calculate(self, ctx: nexus.WorkflowRunOperationContext, input: CalculateRequest):
+    return await ctx.start_workflow(
+        CalculateWorkflow.run,
+        input,
+        id=f"calculate-{uuid.uuid4()}",
+    )
+
+# 2. Workflow (workflows.py) - orchestrates activity execution
+@workflow.defn
+class CalculateWorkflow:
+    @workflow.run
+    async def run(self, input: CalculateRequest) -> CalculateResponse:
+        return await workflow.execute_activity(
+            calculate_activity,
+            input,
+            start_to_close_timeout=workflow.timedelta(seconds=30),
+        )
+
+# 3. Activity (activities.py) - performs actual calculation
+@activity.defn
+async def calculate_activity(input: CalculateRequest) -> CalculateResponse:
+    result = _evaluator.evaluate(input.expression)
+    return CalculateResponse(result=result, expression=input.expression)
+```
+
+This pattern provides full visibility in the Temporal UI with both workflow and activity executions.
+
 ### Error Handling Pattern
 
 ```python
-@nexusrpc.handler.sync_operation
-async def divide(self, _ctx, input: DivideRequest) -> BasicOperationResponse:
+# In activities - raise standard exceptions that Temporal handles
+@activity.defn
+async def divide_activity(input: DivideRequest) -> BasicOperationResponse:
     if input.b == 0:
-        raise nexusrpc.HandlerError(
-            failure_message="Division by zero is not allowed",
-            failure_code="DIVISION_BY_ZERO"
-        )
+        raise ValueError("Division by zero is not allowed")
+    # Temporal automatically retries and provides stack traces
 ```
 
-All operations use structured error handling with meaningful error codes.
+Activities use standard Python exceptions while Temporal provides the reliability layer.
 
 ### Workflow Transport Pattern
 
@@ -162,9 +211,13 @@ Parameterized scripts handle infrastructure creation and cleanup.
 ## Monitoring and Observability
 
 ### Temporal UI Integration
-- View workflow executions at http://localhost:8233
-- Monitor Nexus endpoint health
-- Track operation success/failure rates
+- **Workflow Executions**: Every calculator operation creates a visible workflow at http://localhost:8233
+- **Activity Executions**: See the actual calculation activities within each workflow
+- **Execution History**: Full timeline of operation calls with input/output details
+- **Error Tracking**: Stack traces and retry attempts for failed operations
+- **Performance Metrics**: Duration, success rates, and throughput statistics
+- **Nexus Endpoint Health**: Monitor cross-namespace communication
+- **Worker Status**: Track worker health and task processing rates
 
 ### Logging Strategy
 - Structured logging with appropriate levels
@@ -196,14 +249,48 @@ Parameterized scripts handle infrastructure creation and cleanup.
        new_op: nexusrpc.Operation[NewOpRequest, NewOpResponse]
    ```
 
-3. **Implement Handler**:
+3. **Create Activity** in `activities.py`:
    ```python
-   @nexusrpc.handler.sync_operation
-   async def new_op(self, _ctx, input: NewOpRequest) -> NewOpResponse:
-       # Implementation
+   @activity.defn
+   async def new_op_activity(input: NewOpRequest) -> NewOpResponse:
+       # Actual calculation logic here
+       return NewOpResponse(...)
    ```
 
-The operation automatically becomes available as an MCP tool.
+4. **Create Workflow** in `workflows.py`:
+   ```python
+   @workflow.defn
+   class NewOpWorkflow:
+       @workflow.run
+       async def run(self, input: NewOpRequest) -> NewOpResponse:
+           return await workflow.execute_activity(
+               new_op_activity,
+               input,
+               start_to_close_timeout=workflow.timedelta(seconds=30),
+           )
+   ```
+
+5. **Implement Nexus Operation** in `service_handler.py`:
+   ```python
+   @nexus.workflow_run_operation
+   async def new_op(self, ctx: nexus.WorkflowRunOperationContext, input: NewOpRequest):
+       return await ctx.start_workflow(
+           NewOpWorkflow.run,
+           input,
+           id=f"new_op-{uuid.uuid4()}",
+       )
+   ```
+
+6. **Register in Worker** in `worker.py`:
+   ```python
+   # Add to workflows list
+   NewOpWorkflow,
+   
+   # Add to activities list
+   new_op_activity,
+   ```
+
+The operation automatically becomes available as an MCP tool with full Temporal UI visibility.
 
 ### Excluding Operations
 

@@ -10,6 +10,24 @@ from temporalio.contrib.pydantic import pydantic_data_converter
 from temporalio.worker import Worker
 
 from nexus_mcp_calculator.service_handler import mcp_service_handler, CalculatorHandler
+from nexus_mcp_calculator.workflows import (
+    CalculateWorkflow,
+    AddWorkflow,
+    SubtractWorkflow,
+    MultiplyWorkflow,
+    DivideWorkflow,
+    PowerWorkflow,
+    SumListWorkflow,
+)
+from nexus_mcp_calculator.activities import (
+    calculate_activity,
+    add_activity,
+    subtract_activity,
+    multiply_activity,
+    divide_activity,
+    power_activity,
+    sum_list_activity,
+)
 
 # Set up logging
 logging.basicConfig(level=logging.INFO)
@@ -49,21 +67,40 @@ class CalculatorWorker:
         
         logger.info(f"Starting worker on task queue: {self.task_queue}")
         
-        # Create the worker with our service handlers
+        # Create the worker with our service handlers, workflows, and activities
         async with Worker(
             self.client,
             task_queue=self.task_queue,
             nexus_service_handlers=[CalculatorHandler(), mcp_service_handler],
+            workflows=[
+                CalculateWorkflow,
+                AddWorkflow,
+                SubtractWorkflow,
+                MultiplyWorkflow,
+                DivideWorkflow,
+                PowerWorkflow,
+                SumListWorkflow,
+            ],
+            activities=[
+                calculate_activity,
+                add_activity,
+                subtract_activity,
+                multiply_activity,
+                divide_activity,
+                power_activity,
+                sum_list_activity,
+            ],
         ):
             logger.info("Worker started successfully. Waiting for tasks...")
-            logger.info("Available calculator operations:")
-            logger.info("  - calculate: Evaluate mathematical expressions")
-            logger.info("  - add: Add two numbers")
-            logger.info("  - subtract: Subtract two numbers") 
-            logger.info("  - multiply: Multiply two numbers")
-            logger.info("  - divide: Divide two numbers")
-            logger.info("  - power: Raise a number to a power")
-            logger.info("  - sum_list: Sum a list of numbers")
+            logger.info("Registered 7 workflows and 7 activities for calculator operations:")
+            logger.info("  - calculate: Evaluate mathematical expressions (workflow + activity)")
+            logger.info("  - add: Add two numbers (workflow + activity)")
+            logger.info("  - subtract: Subtract two numbers (workflow + activity)") 
+            logger.info("  - multiply: Multiply two numbers (workflow + activity)")
+            logger.info("  - divide: Divide two numbers (workflow + activity)")
+            logger.info("  - power: Raise a number to a power (workflow + activity)")
+            logger.info("  - sum_list: Sum a list of numbers (workflow + activity)")
+            logger.info("All operations now visible in Temporal UI as workflow executions!")
             logger.info("Press Ctrl+C to stop the worker")
             
             try:

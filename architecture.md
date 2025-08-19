@@ -29,7 +29,7 @@ graph TB
     gitignore[.gitignore<br/>🚫 Git Exclusions]
     
     %% External Dependencies
-    nexus_mcp[../nexus-mcp-python<br/>📚 Core Library]
+    nexus_mcp[https://github.com/bergundy/nexus-mcp-python<br/>📚 Core Library (MCP fork)]
     
     %% Relationships - Configuration
     pyproject -.-> nexus_mcp

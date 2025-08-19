@@ -44,4 +44,4 @@ strict = true
 
 [tool.uv.sources]
 temporalio = { git = "https://github.com/temporalio/sdk-python" }
-nexus-mcp = { path = "../nexus-mcp-python", editable = true }
+nexus-mcp = { git = "https://github.com/steveandroulakis/nexus-mcp-python.git", branch = "fix/llm-compatible-tool-names" }

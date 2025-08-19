@@ -23,9 +23,10 @@ This calculator provides various mathematical operations through MCP, backed by 
 
 ### Temporal Benefits
 - **Reliability**: Operations backed by Temporal's fault-tolerant execution
-- **Durability**: Long-running calculations survive process restarts
-- **Observability**: Full visibility through Temporal UI
+- **Durability**: Long-running calculations survive process restarts  
+- **Observability**: Full visibility through Temporal UI with workflow and activity executions
 - **Scalability**: Distribute across multiple workers
+- **Monitoring**: Each calculator operation creates visible workflow executions for easy debugging
 
 ## Quick Start
 
@@ -104,6 +105,10 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
   }
 }
 ```
+
+#### Goose Extension Configuration
+
+Add this command: `uv run --directory /path/to/sample python -m nexus_mcp_calculator.mcp_server`
 
 #### Available Tools
 
@@ -226,8 +231,10 @@ nexus-mcp-calculator/
 ├── nexus_mcp_calculator/           # Main package
 │   ├── __init__.py                 # Package initialization
 │   ├── service.py                  # Nexus service definitions
-│   ├── service_handler.py          # MCP-enabled service handlers
-│   ├── worker.py                   # Temporal worker
+│   ├── service_handler.py          # MCP-enabled service handlers (workflow operations)
+│   ├── workflows.py                # Temporal workflows for calculator operations
+│   ├── activities.py               # Temporal activities for actual calculations
+│   ├── worker.py                   # Temporal worker (registers workflows & activities)
 │   ├── mcp_server.py               # MCP server/gateway
 │   └── demo_workflow.py            # Demonstration workflow
 ├── scripts/                        # Setup and utility scripts
@@ -272,20 +279,53 @@ uv run pytest
        new_operation: nexusrpc.Operation[NewOperationRequest, NewOperationResponse]
    ```
 
-3. **Implement handler in `service_handler.py`:**
+3. **Create activity in `activities.py`:**
    ```python
-   @nexusrpc.handler.sync_operation
-   async def new_operation(
-       self, 
-       _ctx: nexusrpc.handler.StartOperationContext, 
-       input: NewOperationRequest
-   ) -> NewOperationResponse:
-       # Implementation here
+   @activity.defn
+   async def new_operation_activity(input: NewOperationRequest) -> NewOperationResponse:
+       activity.logger.info(f"New operation activity called with: {input.value}")
        result = process_value(input.value)
        return NewOperationResponse(result=result)
    ```
 
-The operation will automatically be discovered and exposed as an MCP tool.
+4. **Create workflow in `workflows.py`:**
+   ```python
+   @workflow.defn
+   class NewOperationWorkflow:
+       @workflow.run
+       async def run(self, input: NewOperationRequest) -> NewOperationResponse:
+           return await workflow.execute_activity(
+               new_operation_activity,
+               input,
+               start_to_close_timeout=workflow.timedelta(seconds=30),
+           )
+   ```
+
+5. **Add workflow_run_operation to `service_handler.py`:**
+   ```python
+   @nexus.workflow_run_operation
+   async def new_operation(
+       self, 
+       ctx: nexus.WorkflowRunOperationContext, 
+       input: NewOperationRequest
+   ) -> nexus.WorkflowHandle[NewOperationResponse]:
+       return await ctx.start_workflow(
+           NewOperationWorkflow.run,
+           input,
+           id=f"new_operation-{uuid.uuid4()}",
+       )
+   ```
+
+6. **Register in `worker.py`:**
+   ```python
+   # Add to workflows list
+   NewOperationWorkflow,
+   
+   # Add to activities list  
+   new_operation_activity,
+   ```
+
+The operation will be automatically discovered and exposed as an MCP tool, with full workflow and activity visibility in the Temporal UI.
 
 ### Excluding Operations from MCP
 
@@ -326,10 +366,12 @@ async def internal_operation(self, _ctx, input):
 ### Viewing Temporal UI
 
 Access the Temporal Web UI at http://localhost:8233 to:
-- Monitor workflow executions
-- View task queues and workers
-- Debug failed operations
-- Inspect Nexus endpoints
+- **Monitor workflow executions**: Every calculator operation now creates a visible workflow
+- **Track activity executions**: See the actual calculation activities within workflows
+- **View task queues and workers**: Monitor worker health and task processing
+- **Debug failed operations**: Full stack traces and execution history
+- **Inspect Nexus endpoints**: Monitor cross-namespace communication
+- **Observe operation patterns**: See timing, success rates, and performance metrics
 
 ### Logging
 
