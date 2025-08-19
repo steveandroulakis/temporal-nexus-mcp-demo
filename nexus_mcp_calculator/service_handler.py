@@ -2,6 +2,7 @@
 
 import ast
 import operator
+import logging
 import nexusrpc
 from nexusmcp import MCPServiceHandler
 from nexus_mcp_calculator.service import (
@@ -16,6 +17,9 @@ from nexus_mcp_calculator.service import (
     SumListRequest,
     BasicOperationResponse,
 )
+
+# Set up logging
+logger = logging.getLogger(__name__)
 
 # Create the MCP service handler registry
 mcp_service_handler = MCPServiceHandler()
@@ -132,10 +136,14 @@ class CalculatorHandler:
         Supports basic arithmetic operators (+, -, *, /, %, **) and
         common functions (abs, round, max, min, sum).
         """
+        logger.info(f"🧮 Calculator.calculate called with expression: '{input.expression}'")
         try:
             result = self.evaluator.evaluate(input.expression)
-            return CalculateResponse(result=result, expression=input.expression)
+            response = CalculateResponse(result=result, expression=input.expression)
+            logger.info(f"🧮 Calculator.calculate result: {result}")
+            return response
         except ValueError as e:
+            logger.error(f"🧮 Calculator.calculate error: {e}")
             raise nexusrpc.HandlerError(
                 str(e),
                 type=nexusrpc.HandlerErrorType.BAD_REQUEST
@@ -148,9 +156,12 @@ class CalculatorHandler:
         input: AddRequest
     ) -> BasicOperationResponse:
         """Add two numbers together."""
+        logger.info(f"➕ Calculator.add called: {input.a} + {input.b}")
         result = input.a + input.b
         operation = f"{input.a} + {input.b} = {result}"
-        return BasicOperationResponse(result=result, operation=operation)
+        response = BasicOperationResponse(result=result, operation=operation)
+        logger.info(f"➕ Calculator.add result: {result}")
+        return response
     
     @nexusrpc.handler.sync_operation
     async def subtract(
@@ -170,9 +181,12 @@ class CalculatorHandler:
         input: MultiplyRequest
     ) -> BasicOperationResponse:
         """Multiply two numbers together."""
+        logger.info(f"✖️ Calculator.multiply called: {input.a} * {input.b}")
         result = input.a * input.b
         operation = f"{input.a} * {input.b} = {result}"
-        return BasicOperationResponse(result=result, operation=operation)
+        response = BasicOperationResponse(result=result, operation=operation)
+        logger.info(f"✖️ Calculator.multiply result: {result}")
+        return response
     
     @nexusrpc.handler.sync_operation
     async def divide(
@@ -215,7 +229,9 @@ class CalculatorHandler:
         input: SumListRequest
     ) -> BasicOperationResponse:
         """Sum all numbers in the provided list."""
+        logger.info(f"🔢 Calculator.sum_list called with {len(input.numbers)} numbers")
         if not input.numbers:
+            logger.error("🔢 Calculator.sum_list error: empty list")
             raise nexusrpc.HandlerError(
                 "Cannot sum an empty list",
                 type=nexusrpc.HandlerErrorType.BAD_REQUEST
@@ -224,4 +240,6 @@ class CalculatorHandler:
         result = sum(input.numbers)
         numbers_str = ", ".join(str(n) for n in input.numbers)
         operation = f"sum([{numbers_str}]) = {result}"
-        return BasicOperationResponse(result=result, operation=operation)
+        response = BasicOperationResponse(result=result, operation=operation)
+        logger.info(f"🔢 Calculator.sum_list result: {result}")
+        return response

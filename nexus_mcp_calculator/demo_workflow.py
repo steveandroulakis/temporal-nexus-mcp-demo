@@ -87,26 +87,61 @@ class CalculatorDemoWorkflow:
                             arguments={"expression": expression}
                         )
                         
-                        # Parse the result
-                        if call_result.content and len(call_result.content) > 0:
+                        # Debug: Log the raw call result
+                        workflow.logger.info(f"🔍 Raw call result for '{expression}': {call_result}")
+                        workflow.logger.info(f"🔍 Call result type: {type(call_result)}")
+                        workflow.logger.info(f"🔍 Call result content: {call_result.content}")
+                        workflow.logger.info(f"🔍 Call result isError: {call_result.isError}")
+                        
+                        # Parse the result - check structuredContent first, then content
+                        result_value = None
+                        if call_result.structuredContent:
+                            # Data is in structuredContent (direct object)
+                            workflow.logger.info(f"🔍 Found structuredContent: {call_result.structuredContent}")
+                            result_data = call_result.structuredContent
+                            result_value = result_data.get("result", 0.0)
+                            
+                            results.append({
+                                "expression": expression,
+                                "result": result_value,
+                                "success": True
+                            })
+                            total_sum += result_value
+                            
+                            workflow.logger.info(f"  ✅ Successfully parsed result from structuredContent: {result_value}")
+                            
+                        elif call_result.content and len(call_result.content) > 0:
+                            # Fallback to content (legacy format)
                             content = call_result.content[0]
+                            workflow.logger.info(f"🔍 Content type: {type(content)}, Content: {content}")
                             if hasattr(content, 'text'):
+                                workflow.logger.info(f"🔍 Content text: '{content.text}'")
                                 import json
-                                result_data = json.loads(content.text)
-                                result_value = result_data.get("result", 0.0)
-                                
-                                results.append({
-                                    "expression": expression,
-                                    "result": result_value,
-                                    "success": True
-                                })
-                                total_sum += result_value
-                                
-                                workflow.logger.info(f"  Result: {result_value}")
+                                try:
+                                    result_data = json.loads(content.text)
+                                    result_value = result_data.get("result", 0.0)
+                                    
+                                    results.append({
+                                        "expression": expression,
+                                        "result": result_value,
+                                        "success": True
+                                    })
+                                    total_sum += result_value
+                                    
+                                    workflow.logger.info(f"  ✅ Successfully parsed result from content: {result_value}")
+                                except json.JSONDecodeError as e:
+                                    workflow.logger.error(f"🔍 JSON decode error for '{expression}': {e}")
+                                    workflow.logger.error(f"🔍 Raw text that failed to parse: '{content.text}'")
+                                    results.append({
+                                        "expression": expression,
+                                        "error": f"JSON decode error: {e}",
+                                        "success": False
+                                    })
                             else:
-                                workflow.logger.warning(f"Unexpected content type for {expression}")
+                                workflow.logger.warning(f"🔍 Content has no 'text' attribute for {expression}: {type(content)}")
                         else:
-                            workflow.logger.warning(f"No content returned for {expression}")
+                            workflow.logger.warning(f"🔍 No content or structuredContent returned for {expression}")
+                            workflow.logger.warning(f"🔍 Call result details: isError={call_result.isError}, content={call_result.content}, structuredContent={call_result.structuredContent}")
                     
                     except Exception as e:
                         workflow.logger.error(f"Error evaluating '{expression}': {e}")
@@ -137,7 +172,7 @@ class CalculatorDemoWorkflow:
                     # Test sum_list operation
                     workflow.logger.info("Testing list sum operation")
                     await session.call_tool(
-                        name="sum_list",
+                        name="Calculator/sum_list",
                         arguments={"numbers": [1, 2, 3, 4, 5]}
                     )
                     workflow.logger.info("List sum completed successfully")
