@@ -6,9 +6,8 @@ This calculator provides various mathematical operations through MCP, backed by 
 
 Uses a [forked version](https://github.com/steveandroulakis/nexus-mcp-python) of [@bergundy](https://github.com/bergundy)'s nexus-mcp-python, a lightweight way of adding MCP capability to Temporal Nexus Operations.
 
-[Watch the 4 minute demo](xxxx) to understand how interaction works.
-
-[![Watch the demo](./assets/demo.jpg)](xxxx)
+[![Watch the demo](./assets/demo.jpg)](https://drive.google.com/file/d/1XD4GszbpSEwyeTa-1RhqDQywyeTFRV2A/view?usp=sharing)
+[Watch the 4 minute demo](https://drive.google.com/file/d/1XD4GszbpSEwyeTa-1RhqDQywyeTFRV2A/view?usp=sharing) to understand how interaction works.
 
 [![Python 3.13+](https://img.shields.io/badge/python-3.13+-blue.svg)](https://www.python.org/downloads/)
 [![MCP](https://img.shields.io/badge/protocol-MCP-green.svg)](https://modelcontextprotocol.io/)
