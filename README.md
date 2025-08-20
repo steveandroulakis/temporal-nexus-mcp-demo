@@ -1,8 +1,14 @@
-# Nexus MCP Calculator
+# Temporal Nexus MCP Example
 
 A comprehensive sample application demonstrating how to bridge [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) tools with [Temporal's Nexus RPC framework](https://docs.temporal.io/nexus).
 
 This calculator provides various mathematical operations through MCP, backed by the reliability and durability of Temporal workflows.
+
+Uses a [forked version](https://github.com/steveandroulakis/nexus-mcp-python) of [@bergundy](https://github.com/bergundy)'s nexus-mcp-python, a lightweight way of adding MCP capability to Temporal Nexus Operations.
+
+[Watch the 4 minute demo](xxxx) to understand how interaction works.
+
+[![Watch the demo](./assets/demo.jpg)](xxxx)
 
 [![Python 3.13+](https://img.shields.io/badge/python-3.13+-blue.svg)](https://www.python.org/downloads/)
 [![MCP](https://img.shields.io/badge/protocol-MCP-green.svg)](https://modelcontextprotocol.io/)
