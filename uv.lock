@@ -214,30 +214,13 @@ wheels = [
 [[package]]
 name = "nexus-mcp"
 version = "0.1.0"
-source = { editable = "../nexus-mcp-python" }
+source = { git = "https://github.com/steveandroulakis/nexus-mcp-python.git?branch=fix%2Fllm-compatible-tool-names#518e96a681b04cebe132fc7f12ded928fde45511" }
 dependencies = [
     { name = "anyio" },
     { name = "mcp" },
     { name = "nexus-rpc" },
     { name = "pydantic" },
     { name = "temporalio" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "anyio", specifier = ">=4.10.0" },
-    { name = "mcp", specifier = ">=1.13.0" },
-    { name = "nexus-rpc", specifier = ">=1.1.0" },
-    { name = "pydantic", specifier = ">=2.11.7" },
-    { name = "temporalio", git = "https://github.com/temporalio/sdk-python" },
-]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "mypy", specifier = ">=1.13.0" },
-    { name = "pytest", specifier = ">=8.4.1" },
-    { name = "pytest-asyncio", specifier = ">=1.1.0" },
-    { name = "ruff", specifier = ">=0.8.0" },
 ]
 
 [[package]]
@@ -265,7 +248,7 @@ dev = [
 requires-dist = [
     { name = "anyio", specifier = ">=4.10.0" },
     { name = "mcp", specifier = ">=1.13.0" },
-    { name = "nexus-mcp", editable = "../nexus-mcp-python" },
+    { name = "nexus-mcp", git = "https://github.com/steveandroulakis/nexus-mcp-python.git?branch=fix%2Fllm-compatible-tool-names" },
     { name = "nexus-rpc", specifier = ">=1.1.0" },
     { name = "pydantic", specifier = ">=2.11.7" },
     { name = "temporalio", git = "https://github.com/temporalio/sdk-python" },
