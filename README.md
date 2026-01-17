@@ -40,6 +40,7 @@ Uses a [forked version](https://github.com/steveandroulakis/nexus-mcp-python) of
 - Python 3.13+
 - Running Temporal server (local dev server or Temporal Cloud)
 - [Temporal CLI](https://docs.temporal.io/cli) installed
+- Familiarity with the [MCP Python SDK](https://modelcontextprotocol.github.io/python-sdk/) — this project bridges MCP to Temporal, so understanding MCP basics first will help (especially [ClientSession](https://modelcontextprotocol.github.io/python-sdk/api/#mcp.ClientSession) for calling tools, and [Server](https://modelcontextprotocol.github.io/python-sdk/api/#mcp.server.lowlevel.Server) for exposing them)
 
 ### Installation
 
@@ -101,11 +102,11 @@ Add to your Claude Desktop configuration (`~/Library/Application Support/Claude/
 
 ```json
 {
+  "globalShortcut": "",
   "mcpServers": {
     "nexus-calculator": {
-      "command": "uv",
-      "args": ["run", "python", "-m", "nexus_mcp_calculator.mcp_server"],
-      "cwd": "/path/to/nexus-mcp-calculator"
+      "command": "/path/to/uv",
+      "args": ["run", "--directory", "/path/to/nexus-mcp-calculator", "python", "-m", "nexus_mcp_calculator.mcp_server"]
     }
   }
 }
